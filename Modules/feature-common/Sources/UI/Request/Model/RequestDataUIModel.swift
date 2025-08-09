@@ -20,7 +20,7 @@ import logic_ui
 import Copyable
 
 public typealias PresentationListItemSection = ListItemSection<DocumentElementClaim>
-private typealias PresentationExpandableListItem = ExpandableListItem<DocumentElementClaim>
+public typealias PresentationExpandableListItem = ExpandableListItem<DocumentElementClaim>
 
 @Copyable
 public struct RequestDataUiModel: Identifiable, Equatable, Sendable, Routable {
@@ -393,6 +393,7 @@ public extension Array where Element == DocElements {
       let dataRows = dataFields.sorted { $0.title.lowercased() < $1.title.lowercased() }
 
       guard !dataFields.isEmpty else {
+        NobidLogger.error("[consent] toUiModels: dataFields is empty thus skipping this element from disclosure LIST! docId=\(element.docId); title=\(title)")
         return nil
       }
 

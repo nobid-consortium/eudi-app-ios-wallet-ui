@@ -15,6 +15,7 @@
  */
 import Swinject
 import logic_core
+import nobid_core
 
 public final class FeaturePresentationAssembly: Assembly {
 
@@ -25,7 +26,8 @@ public final class FeaturePresentationAssembly: Assembly {
       PresentationInteractorImpl(
         with: session,
         and: r.force(WalletKitController.self),
-        also: r.force(SessionCoordinatorHolder.self)
+        also: r.force(SessionCoordinatorHolder.self),
+        paymentContext: NobidServiceRegistry.shared.paymentContext
       )
     }
     .inObjectScope(ObjectScope.transient)

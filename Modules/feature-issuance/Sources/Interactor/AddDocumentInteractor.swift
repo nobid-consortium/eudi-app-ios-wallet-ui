@@ -17,6 +17,7 @@ import Foundation
 import logic_ui
 import logic_resources
 import feature_common
+import nobid_core
 import logic_business
 import logic_core
 
@@ -29,11 +30,27 @@ public protocol AddDocumentInteractor: Sendable {
   func getHoldersName(for documentIdentifier: String) -> String?
   func getDocumentSuccessCaption(for documentIdentifier: String) -> LocalizableStringKey?
   func fetchStoredDocuments(documentIds: [String]) async -> IssueDocumentsPartialState
+  
+  // Added to avoid protocol casting to implementation class
+  func getWalletStorage() -> StorageManager?
+}
+
+public func createAddDocumentInteractor(originalInteractor: AddDocumentInteractor, ipsZConfig: IssuanceFlowUiConfig? = nil) -> AddDocumentInteractor {
+    // Configuration is now handled at Router level - just return appropriate interactor
+    if let ipsZConfig = ipsZConfig, ipsZConfig.isChooseFromListVariant {
+        NobidLogger.debug("[IPSZ] AddDocumentInteractor: Creating IPSZ interactor (configuration handled at Router level)")
+        return AddDocumentInteractorImpl(
+            walletController: createWalletKitController(storage: originalInteractor.getWalletStorage())
+        )
+    } else {
+        // For QR scan flow or when no IPSZ config provided, use original interactor
+        return originalInteractor
+    }
 }
 
 final class AddDocumentInteractorImpl: AddDocumentInteractor {
 
-  private let walletController: WalletKitController
+    public let walletController: WalletKitController
 
   init(
     walletController: WalletKitController
@@ -44,7 +61,9 @@ final class AddDocumentInteractorImpl: AddDocumentInteractor {
   public func fetchScopedDocuments(with flow: IssuanceFlowUiConfig.Flow) async -> ScopedDocumentsPartialState {
     do {
       let documents: [AddDocumentUIModel] = try await walletController.getScopedDocuments().compactMap { doc in
+        NobidLogger.debug("fetchScopedDocuments: Available document: \(doc.name); configId=\(doc.configId); issuer=\(doc.issuer)")
         if flow == .extraDocument || doc.isPid {
+          NobidLogger.debug("fetchScopedDocuments: SELECTED document: \(doc.name); configId=\(doc.configId); issuer=\(doc.issuer)")
           return .init(
             listItem: .init(
               mainText: .custom(doc.name),
@@ -54,9 +73,18 @@ final class AddDocumentInteractorImpl: AddDocumentInteractor {
             configId: doc.configId
           )
         } else {
+            NobidLogger.debug("fetchScopedDocuments: SKIPPED document: \(doc.name); configId=\(doc.configId); issuer=\(doc.issuer)")
           return nil
         }
       }.sorted(by: compare)
+        
+        if (documents.count > 0) {
+            NobidLogger.taskSucceed("Credential offer list: scoped (classified) document count=\(documents.count);")
+        }
+        else {
+            NobidLogger.taskFailed("Credential offer list: NO scoped (classified) document FOUND; See logs above for more")
+        }
+        
       return .success(documents)
     } catch {
       return .failure(error)
@@ -148,6 +176,10 @@ final class AddDocumentInteractorImpl: AddDocumentInteractor {
       return .failure(WalletCoreError.unableFetchDocument)
     }
     return .success(documentsDetails)
+  }
+  
+  public func getWalletStorage() -> StorageManager? {
+    return walletController.wallet.storage
   }
 }
 

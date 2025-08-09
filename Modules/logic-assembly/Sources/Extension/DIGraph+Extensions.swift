@@ -13,6 +13,7 @@
  * ANY KIND, either express or implied. See the Licence for the specific language
  * governing permissions and limitations under the Licence.
  */
+import nobid_core
 
 public extension DIGraph {
 
@@ -34,7 +35,9 @@ public extension DIGraph {
         FeatureDashboardAssembly(),
         FeaturePresentationAssembly(),
         FeatureProximityAssembly(),
-        FeatureIssuanceAssembly()
+        FeatureIssuanceAssembly(),
+        // Nobid Modules
+        NobidAssembly()
       ]
     )
   }

@@ -17,6 +17,11 @@ import SwiftUI
 import PartialSheet
 import logic_assembly
 
+
+import nobid_core
+import Logging
+let logger = Logger(label: "Application")
+
 @main
 struct Application: App {
 
@@ -41,6 +46,7 @@ struct Application: App {
     self.deepLinkController = DIGraph.resolver.force(DeepLinkController.self)
     self.walletKitController = DIGraph.resolver.force(WalletKitController.self)
     self.toolbarConfig = routerHost.getToolbarConfig()
+    NobidLogger.debug("Nobid logger initialized") // <DEP> must be after: self.walletKitController = DIGraph.resolver...
   }
 
   var body: some Scene {
@@ -48,17 +54,20 @@ struct Application: App {
       ZStack {
 
         Rectangle()
-          .fill(toolbarConfig.backgroundColor)
+              .fill(Color.white)//toolbarConfig.backgroundColor)
           .frame(maxWidth: .infinity, maxHeight: .infinity)
           .edgesIgnoringSafeArea(.all)
           .animation(
             .easeIn(duration: UINavigationController.hideShowBarDuration),
-            value: toolbarConfig.backgroundColor
+            value: Color.white//toolbarConfig.backgroundColor
           )
 
-        routerHost.composeApplication()
-          .ignoresSafeArea(edges: .bottom)
-          .attachPartialSheetToRoot()
+          VStack {
+              //NobidHeader()
+              routerHost.composeApplication()
+                  .ignoresSafeArea(edges: .bottom)
+                  .attachPartialSheetToRoot()
+          }
 
         if blurType != .none {
           BlurView(style: .regular)

@@ -20,25 +20,25 @@ public protocol ScannerInteractor: FormValidatorInteractor, Sendable {
   func startCrossDevicePresentation(scanResult: String) async -> RemoteSessionCoordinator
 }
 
-final class ScannerInteractorImpl: ScannerInteractor {
+public final class ScannerInteractorImpl: ScannerInteractor {
 
   private let formValidator: FormValidator
-  private let walletKitController: WalletKitController
+  public let walletKitController: WalletKitController
 
   init(formValidator: FormValidator, walletKitController: WalletKitController) {
     self.formValidator = formValidator
     self.walletKitController = walletKitController
   }
 
-  func validateForm(form: ValidatableForm) async -> FormValidationResult {
+  public func validateForm(form: ValidatableForm) async -> FormValidationResult {
     return await formValidator.validateForm(form: form)
   }
 
-  func validateForms(forms: [ValidatableForm]) async -> FormsValidationResult {
+  public func validateForms(forms: [ValidatableForm]) async -> FormsValidationResult {
     return await formValidator.validateForms(forms: forms)
   }
 
-  func startCrossDevicePresentation(scanResult: String) async -> RemoteSessionCoordinator {
+  public func startCrossDevicePresentation(scanResult: String) async -> RemoteSessionCoordinator {
     return await walletKitController.startCrossDevicePresentation(
       urlString: scanResult
     )

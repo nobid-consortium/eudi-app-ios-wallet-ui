@@ -41,8 +41,8 @@ public struct Action: Identifiable {
 
 public struct ToolBarContent: ToolbarContent {
 
-  private let trailingActions: [Action]?
-  private let leadingActions: [Action]?
+  public let trailingActions: [Action]?
+  public let leadingActions: [Action]?
 
   public init(
     trailingActions: [Action]? = nil,

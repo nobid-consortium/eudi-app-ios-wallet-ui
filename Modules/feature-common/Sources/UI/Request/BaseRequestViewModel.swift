@@ -15,6 +15,8 @@
  */
 
 @_exported import logic_ui
+@_exported import logic_core
+@_exported import nobid_core
 @_exported import logic_resources
 
 @Copyable
@@ -34,11 +36,39 @@ public struct RequestViewState: ViewState {
 
 open class BaseRequestViewModel<Router: RouterHost>: ViewModel<Router, RequestViewState> {
 
-  @Published var isRequestInfoModalShowing: Bool = false
-  @Published var isVerifiedEntityModalShowing: Bool = false
-  @Published var itemsChanged: Bool = false
+  @Published public var isRequestInfoModalShowing: Bool = false
+  @Published public var isVerifiedEntityModalShowing: Bool = false
+  @Published public var itemsChanged: Bool = false
+  
+  // Payment context reference (replaces individual properties)
+  public let paymentContext: NobidPaymentContext?
 
-  public init(router: Router, originator: AppRoute) {
+  // Computed properties for backward compatibility
+  public var isPaymentFlow: Bool {
+      if paymentContext == nil {
+          NobidLogger.error("[payment][transaction_data] Payment context is nil, returning false for isPaymentFlow")
+      }
+      if paymentContext?.isPaymentFlow == false {
+          NobidLogger.error("[payment][transaction_data] Payment context is not a payment flow, returning false for isPaymentFlow")
+      }
+          
+    return paymentContext?.isPaymentFlow ?? false
+  }
+  
+  public var selectedDocIconUri: URL? {
+    return paymentContext?.selectedDocIconUri
+  }
+  
+  public var transactionData: [String]? {
+    return paymentContext?.transactionData
+  }
+
+  public init(
+    router: Router, 
+    originator: AppRoute,
+    paymentContext: NobidPaymentContext? = nil
+  ) {
+    self.paymentContext = paymentContext
     super.init(
       router: router,
       initialState: .init(
@@ -152,7 +182,7 @@ open class BaseRequestViewModel<Router: RouterHost>: ViewModel<Router, RequestVi
     setState {
       $0.copy(
         isLoading: false,
-        items: items,
+        items: itemsWithTransactionData(items: items),
         relyingParty: relyingParty,
         isTrusted: isTrusted,
         allowShare: canShare(with: items),
@@ -180,7 +210,7 @@ open class BaseRequestViewModel<Router: RouterHost>: ViewModel<Router, RequestVi
     }
   }
 
-  func toolbarContent() -> ToolBarContent {
+    public func toolbarContent() -> ToolBarContent {
     .init(
       trailingActions: [
         Action(
@@ -199,7 +229,7 @@ open class BaseRequestViewModel<Router: RouterHost>: ViewModel<Router, RequestVi
     )
   }
 
-  func onPop() {
+  public func onPop() {
     isRequestInfoModalShowing = false
     if let route = getPopRoute() {
       router.popTo(with: route)
@@ -208,15 +238,15 @@ open class BaseRequestViewModel<Router: RouterHost>: ViewModel<Router, RequestVi
     }
   }
 
-  func onShowRequestInfoModal() {
+    public func onShowRequestInfoModal() {
     isRequestInfoModalShowing = !isRequestInfoModalShowing
   }
 
-  func onVerifiedEntityModal() {
+    public func onVerifiedEntityModal() {
     isVerifiedEntityModalShowing = !isVerifiedEntityModalShowing
   }
 
-  func onSelectionChanged(id: String) async {
+    public func onSelectionChanged(id: String) async {
     if viewState.showMissingCredentials {
       itemsChanged = true
       setState {
@@ -266,3 +296,4 @@ open class BaseRequestViewModel<Router: RouterHost>: ViewModel<Router, RequestVi
     }
   }
 }
+

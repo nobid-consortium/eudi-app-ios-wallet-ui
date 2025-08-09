@@ -27,7 +27,7 @@ public final class ProximityRouter {
       presentationCoordinator: let presentationCoordinator,
       originator: let originator
     ):
-      ProximityConnectionView(
+      return ProximityConnectionView(
         with: .init(
           router: host,
           interactor: DIGraph.resolver.force(
@@ -41,7 +41,7 @@ public final class ProximityRouter {
       presentationCoordinator: let presentationCoordinator,
       originator: let originator
     ):
-      ProximityRequestView(
+      return ProximityRequestView(
         with: .init(
           router: host,
           interactor: DIGraph.resolver.force(
@@ -58,7 +58,7 @@ public final class ProximityRouter {
       originator: let originator,
       let uiModels
     ):
-      ProximityLoadingView(
+      return ProximityLoadingView(
         with: .init(
           router: host,
           interactor: DIGraph.resolver.force(
@@ -75,14 +75,16 @@ public final class ProximityRouter {
       let config,
       let uiModels
     ):
-      ProximitySuccessView(
+      let paymentStatusService = NobidServiceRegistry.shared.paymentStatusService
+      return ProximitySuccessView(
         with: .init(
           router: host,
           config: config,
           deepLinkController: DIGraph.resolver.force(
             DeepLinkController.self
           ),
-          requestItems: uiModels.compactMap { $0 as? PresentationListItemSection }
+          requestItems: uiModels.compactMap { $0 as? PresentationListItemSection },
+          paymentStatusService: paymentStatusService
         )
       ).eraseToAnyView()
     }

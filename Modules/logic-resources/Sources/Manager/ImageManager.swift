@@ -56,6 +56,9 @@ public protocol ImageManagerProtocol: Sendable {
   var checkmark: Image { get }
   var hourglassImage: Image { get }
   var chooseDocumentImage: Image { get }
+  var nobidPidCardBgImage: Image { get }
+  var nobidPaymentCardBgImage: Image { get }
+  func nobidCustomImage(name: String) -> Image
   var scanDocumentImage: Image { get }
   var infoCircle: Image { get }
   var relyingPartyVerified: Image { get }
@@ -69,13 +72,17 @@ public protocol ImageManagerProtocol: Sendable {
 }
 
 final class ImageManager: ImageManagerProtocol {
+    
+    public func nobidCustomImage(name: String) -> Image {
+        Image(name, bundle: bundle)
+    }
 
   enum ImageEnum: String {
     case faceId = "face-id"
     case id = "id"
     case nfc = "nfc"
     case touchId = "touch-id"
-    case logo = "logo"
+    case logo = "logo-nobid"
     case arrowLeft = "arrow.left"
     case chevronUp = "chevron.up"
     case chevronDown = "chevron.down"
@@ -110,6 +117,8 @@ final class ImageManager: ImageManagerProtocol {
     case checkmark
     case hourglassImage
     case chooseDocumentImage = "choose-document-image"
+    case nobidPidCardBgImage = "nobidPidCardBgImage"
+    case nobidPaymentCardBgImage = "nobidPaymentCardBgImage"
     case scanDocumentImage = "scan-document-image"
     case infoCircle = "info.circle"
     case relyingPartyVerified = "relying-party-verified"
@@ -144,7 +153,7 @@ final class ImageManager: ImageManagerProtocol {
     Image(ImageEnum.touchId.rawValue, bundle: bundle)
   }
   var logo: Image {
-    Image(ImageEnum.logo.rawValue, bundle: bundle)
+    Image(ImageEnum.logo.rawValue)
   }
   var arrowLeft: Image {
     Image(systemName: ImageEnum.arrowLeft.rawValue)
@@ -247,6 +256,12 @@ final class ImageManager: ImageManagerProtocol {
   }
   var chooseDocumentImage: Image {
     Image(ImageEnum.chooseDocumentImage.rawValue, bundle: bundle)
+  }
+  var nobidPidCardBgImage: Image {
+    Image(ImageEnum.nobidPidCardBgImage.rawValue, bundle: bundle)
+  }
+  var nobidPaymentCardBgImage: Image {
+    Image(ImageEnum.nobidPaymentCardBgImage.rawValue, bundle: bundle)
   }
   var scanDocumentImage: Image {
     Image(ImageEnum.scanDocumentImage.rawValue, bundle: bundle)

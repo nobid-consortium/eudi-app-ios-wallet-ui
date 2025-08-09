@@ -16,6 +16,7 @@
 import Foundation
 import logic_ui
 import feature_common
+import eudi_lib_sdjwt_swift
 import logic_core
 import logic_business
 
@@ -49,6 +50,7 @@ final class StartupInteractorImpl: StartupInteractor {
   public func initialize(with splashAnimationDuration: TimeInterval) async -> AppRoute {
     await manageStorageForFirstRun()
     try? await walletKitController.loadDocuments()
+    nobidDumpDocuments(docs: (try? await walletKitController.wallet.loadAllDocuments()) ?? [])
     try? await Task.sleep(nanoseconds: splashAnimationDuration.nanoseconds)
     if quickPinInteractor.hasPin() {
       return .featureCommonModule(
@@ -61,7 +63,9 @@ final class StartupInteractorImpl: StartupInteractor {
             navigationSuccessType: .push(
               hasDocuments
               ? .featureDashboardModule(.dashboard)
-              : .featureIssuanceModule(.issuanceAddDocument(config: IssuanceFlowUiConfig(flow: .noDocument)))
+              // <NOBID> issuer picker
+              //: .featureIssuanceModule(.issuanceAddDocument(config: IssuanceFlowUiConfig(flow: .noDocument)))
+              : .featureDashboardModule(.issuanceOption(config: IssuanceFlowUiConfig(flow: .noDocument)) )
             ),
             navigationBackType: nil,
             isPreAuthorization: true,
@@ -83,4 +87,32 @@ final class StartupInteractorImpl: StartupInteractor {
       prefsController.setValue(true, forKey: .runAtLeastOnce)
     }
   }
+}
+
+extension StartupInteractorImpl {
+    public func nobidDumpDocuments(docs: [WalletStorage.Document]) {
+        var dump = "*****************************************************\n"
+        for doc in docs {
+            dump += "docId=\(doc.id)\n"
+            dump += "displayName=\(doc.displayName ?? "NIL")\n"
+            dump += "status=\(doc.statusDescription ?? "NIL")\n"
+            dump += "docType=\(doc.docType ?? "NIL")\n"
+            dump += "docDataFormat=\(doc.docDataFormat)\n"
+            dump += ".........................................................\n"
+            
+            if let sdJwt = try? CompactParser().getSignedSdJwt(serialisedString: String(data: doc.data, encoding: .utf8) ?? "") {
+                let claimsDict = (try? sdJwt.claimSet.toDictionary()) ?? [:]
+                dump += "sdJwt.claimSet(count:\(claimsDict.count))=\n\(claimsDict.map { String("\($0.key)=\($0.value)") }.joined(separator: "\n"))\n"
+                dump += ".........................................................\n"
+                dump += "sdJwt.disclosures(count:\(sdJwt.disclosures.count))=\n\(sdJwt.disclosures.joined(separator: "\n"))\n"
+                dump += ".........................................................\n"
+                dump += "sdJwt.disclosures=\n\(sdJwt.disclosures.compactMap{ $0.nobidBase64UrlDecodedString }.joined(separator: "\n"))\n"
+            }
+            
+            dump += "\n--------------------------------------------------------\n\n"
+        }
+        dump += "doc.count=\(docs.count)\n"
+        dump += "*****************************************************\n"
+        NobidLogger.debug("[paymentStatus] dumpDocuments:\n\(dump)")
+    }
 }

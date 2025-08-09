@@ -16,6 +16,8 @@
 import logic_ui
 import logic_business
 import logic_core
+import SiopOpenID4VP
+import nobid_core
 
 @MainActor
 public final class DashboardRouter {
@@ -40,7 +42,8 @@ public final class DashboardRouter {
           ),
           deepLinkController: DIGraph.resolver.force(
             DeepLinkController.self
-          )
+          ),
+          paymentContext: NobidServiceRegistry.shared.paymentContext
         )
       ).eraseToAnyView()
     case .signDocument:
@@ -52,6 +55,27 @@ public final class DashboardRouter {
           )
         )
       ).eraseToAnyView()
+    case .nobidPaymentTransactionDetail(let paymentTransactionId):
+        NobidPaymentTransactionDetailView(
+            transaction: NobidPaymentTransactionsManager.shared.paymentTransactions
+                .first {
+                    $0.id == paymentTransactionId
+                } ?? NobidPaymentTransaction.mocked(),
+            onBackAction: { host.pop() },
+            paymentStatusService: NobidServiceRegistry.shared.paymentStatusService
+        )
+      .eraseToAnyView()
+        
+    case .nobidPaymentTransactions(let documentId):
+        NobidPaymentsTabView(
+          with: .init(
+            router: host,
+            documentId: documentId
+          ), 
+          onBackAction: { host.pop() }
+        )
+      .eraseToAnyView()
+        
     case .sideMenu:
       SideMenuView(
         with: .init(
@@ -64,10 +88,12 @@ public final class DashboardRouter {
           )
         )
       ).eraseToAnyView()
-    case .issuanceOption:
-      IssuanceOptionView(
+    case .issuanceOption(let config):
+      NobidIssuanceOptionView(
         with: .init(
-          router: host
+          router: host,
+          config: config,
+          configurationContext: NobidServiceRegistry.shared.configurationContext
         )
       ).eraseToAnyView()
     }

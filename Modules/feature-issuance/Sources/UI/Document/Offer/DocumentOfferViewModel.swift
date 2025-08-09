@@ -64,7 +64,7 @@ final class DocumentOfferViewModel<Router: RouterHost>: ViewModel<Router, Docume
       router: router,
       initialState: .init(
         isLoading: true,
-        documentOfferUiModel: DocumentOfferUIModel.mock(),
+        documentOfferUiModel: DocumentOfferUIModel.mockEmpty(),
         error: nil,
         config: config,
         offerUri: offerUri,

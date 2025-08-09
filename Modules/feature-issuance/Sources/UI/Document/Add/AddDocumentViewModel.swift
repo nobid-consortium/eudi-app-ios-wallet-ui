@@ -50,7 +50,10 @@ final class AddDocumentViewModel<Router: RouterHost>: ViewModel<Router, AddDocum
     guard let config = config as? IssuanceFlowUiConfig else {
       fatalError("AddDocumentViewModel:: Invalid configuraton")
     }
-    self.interactor = interactor
+    
+    // Clean implementation: Pass configuration instead of modifying global state
+    // Create interactor with proper IPSZ configuration based on flow type
+    self.interactor = createAddDocumentInteractor(originalInteractor: interactor, ipsZConfig: config)
     self.deepLinkController = deepLinkController
     super.init(
       router: router,
@@ -355,7 +358,8 @@ final class AddDocumentViewModel<Router: RouterHost>: ViewModel<Router, AddDocum
                 title: item.documentName,
                 listItems: item.documentFields
               )
-            }
+            },
+            documentMetadata: documents.first?.nobidMetadata
           )
         )
       )

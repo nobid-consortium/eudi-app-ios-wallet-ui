@@ -23,14 +23,19 @@ class DocumentIssuanceSuccessViewModel<Router: RouterHost, RequestItem: Sendable
     router: Router,
     config: any UIConfigType,
     deepLinkController: DeepLinkController,
-    requestItems: [ListItemSection<RequestItem>]
+    requestItems: [ListItemSection<RequestItem>],
+    documentMetadata: NobidDocumentMetadata?,
+    paymentStatusService: PaymentStatusService
   ) {
 
     super.init(
       router: router,
       config: config,
       deepLinkController: deepLinkController,
-      requestItems: requestItems
+      requestItems: requestItems,
+      documentMetadata: documentMetadata,
+      paymentContext: NobidPaymentContext(),
+      paymentStatusService: paymentStatusService
     )
   }
 }

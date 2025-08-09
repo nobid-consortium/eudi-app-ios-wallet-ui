@@ -88,3 +88,5 @@ iOSInjectionProject/
 xcov_output
 
 # End of https://www.toptal.com/developers/gitignore/api/swift
+LocalModules
+EudiReferenceWallet.xcodeproj/project.xcworkspace/xcshareddata/WorkspaceSettings.xcsettings

@@ -23,14 +23,18 @@ class ProximitySuccessViewModel<Router: RouterHost, RequestItem: Sendable>: Docu
     router: Router,
     config: any UIConfigType,
     deepLinkController: DeepLinkController,
-    requestItems: [ListItemSection<RequestItem>]
+    requestItems: [ListItemSection<RequestItem>],
+    paymentStatusService: PaymentStatusService
   ) {
 
     super.init(
       router: router,
       config: config,
       deepLinkController: deepLinkController,
-      requestItems: requestItems
+      requestItems: requestItems,
+      documentMetadata: nil,
+      paymentContext: NobidPaymentContext(),
+      paymentStatusService: paymentStatusService
     )
   }
 }

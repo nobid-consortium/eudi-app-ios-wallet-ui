@@ -16,7 +16,10 @@
 import Foundation
 import logic_core
 import logic_business
+import eudi_lib_sdjwt_swift
+import EudiWalletKit
 import feature_common
+import nobid_core
 
 public struct OnlineAuthenticationRequestSuccessModel: Sendable {
   var requestDataCells: [RequestDataUiModel]
@@ -54,15 +57,18 @@ public protocol PresentationInteractor: Sendable {
 final class PresentationInteractorImpl: PresentationInteractor {
 
   private let sessionCoordinatorHolder: SessionCoordinatorHolder
-  private let walletKitController: WalletKitController
+  public let walletKitController: WalletKitController
+  public let paymentContext: NobidPaymentContext
 
   init(
     with presentationCoordinator: RemoteSessionCoordinator,
     and walletKitController: WalletKitController,
-    also sessionCoordinatorHolder: SessionCoordinatorHolder
+    also sessionCoordinatorHolder: SessionCoordinatorHolder,
+    paymentContext: NobidPaymentContext
   ) {
     self.walletKitController = walletKitController
     self.sessionCoordinatorHolder = sessionCoordinatorHolder
+    self.paymentContext = paymentContext
     self.sessionCoordinatorHolder.setActiveRemoteCoordinator(presentationCoordinator)
   }
 
@@ -90,10 +96,14 @@ final class PresentationInteractorImpl: PresentationInteractor {
     try? await sessionCoordinatorHolder.getActiveRemoteCoordinator().initialize()
     return await onRequestReceived()
   }
-
+ 
   public func onRequestReceived() async -> Result<OnlineAuthenticationRequestSuccessModel, Error> {
     do {
       let response = try await sessionCoordinatorHolder.getActiveRemoteCoordinator().requestReceived()
+      nobidReadAndSetPaymentInfoIntoCustomizations(disclosedDocuments: response.items)
+      let uim = response.items.toUiModels( with: self.walletKitController )
+      NobidLogger.debug("[consent] onRequestReceived: final disclosedDocuments.count=\(uim.count)")
+
       return .success(
         .init(
           requestDataCells: response.items.toUiModels(

@@ -111,6 +111,19 @@ public extension DocumentOfferUIModel {
       docOffers: []
     )
   }
+  static func mockEmpty() -> DocumentOfferUIModel {
+    return .init(
+      issuerName: LocalizableStringKey.unknownIssuer.toString,
+      issuerLogo: nil,
+      txCode: nil,
+      uiOffers: [.init(
+        id: UUID().uuidString,
+        listItem: .init(mainText: .custom("")),
+        documentName: ""
+      )],
+      docOffers: []
+    )
+  }
 }
 
 extension OfferedIssuanceModel {

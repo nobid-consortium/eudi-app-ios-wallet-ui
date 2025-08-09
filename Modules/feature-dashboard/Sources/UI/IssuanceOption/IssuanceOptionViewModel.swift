@@ -15,6 +15,7 @@
  */
 import SwiftUI
 import logic_ui
+import nobid_core
 import logic_resources
 import feature_common
 
@@ -22,23 +23,38 @@ import feature_common
 struct IssuanceOptionViewState: ViewState {
   let error: ContentErrorView.Config?
   let title: LocalizableStringKey
+  let config: IssuanceFlowUiConfig
 }
 
 class IssuanceOptionViewModel<Router: RouterHost>: ViewModel<Router, IssuanceOptionViewState> {
+  
+  private let configurationContext: NobidConfigurationContext
 
   init(
-    router: Router
+    router: Router,
+    config: any UIConfigType,
+    configurationContext: NobidConfigurationContext
   ) {
+      guard let config = config as? IssuanceFlowUiConfig else {
+        fatalError("IssuanceOptionViewState:: Invalid configuraton")
+      }
+    self.configurationContext = configurationContext
     super.init(
       router: router,
       initialState: .init(
         error: nil,
-        title: .addDocumentsToWallet
+        title: .addDocumentsToWallet,
+        config: config
       )
     )
   }
+  
+  func onIssuerSelected(_ issuer: NobidIssuer) {
+    configurationContext.issuer = issuer
+  }
 
   func onScanClick() {
+    // QR scan flow - not choose from list variant
     router.push(
       with: .featureCommonModule(
         .qrScanner(
@@ -51,7 +67,7 @@ class IssuanceOptionViewModel<Router: RouterHost>: ViewModel<Router, IssuanceOpt
               ),
               cancelNavigation: .popTo(
                 .featureDashboardModule(
-                  .issuanceOption
+                    .issuanceOption(config: viewState.config)
                 )
               )
             )
@@ -62,10 +78,11 @@ class IssuanceOptionViewModel<Router: RouterHost>: ViewModel<Router, IssuanceOpt
   }
 
   func onAddDocumentClick() {
+    // Choose from list flow - is choose from list variant
     router.push(
       with: .featureIssuanceModule(
         .issuanceAddDocument(
-          config: IssuanceFlowUiConfig(flow: .extraDocument)
+          config: IssuanceFlowUiConfig(flow: .extraDocument, isChooseFromListVariant: true)
         )
       )
     )

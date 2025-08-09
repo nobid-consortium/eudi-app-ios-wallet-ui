@@ -35,10 +35,11 @@ struct ScannerView<Router: RouterHost>: View {
 
     ContentScreenView(
       padding: SPACING_NONE,
-      navigationTitle: viewModel.viewState.title,
-      toolbarContent: toolbarContent()
+      navigationTitle: .custom(""),// viewModel.viewState.title,
+      toolbarContent: nil//toolbarContent()
     ) {
       content(
+        onBackAction: viewModel.pop,
         viewState: viewModel.viewState,
         cameraSurfaceSize: cameraSurfaceSize,
         onError: viewModel.onError,
@@ -63,6 +64,7 @@ struct ScannerView<Router: RouterHost>: View {
 @MainActor
 @ViewBuilder
 private func content(
+  onBackAction: @escaping () -> Void,
   viewState: ScannerState,
   cameraSurfaceSize: CGFloat,
   onError: @escaping () -> Void,
@@ -70,10 +72,10 @@ private func content(
   onResult: @escaping (_ scanResult: String) -> Void
 ) -> some View {
   VStack(spacing: SPACING_LARGE_MEDIUM) {
-    ContentCaptionView(
-      caption: viewState.caption
-    )
-    .padding(.horizontal, Theme.shared.dimension.padding)
+//    ContentCaptionView(
+//      caption: viewState.caption
+//    )
+//    .padding(.horizontal, Theme.shared.dimension.padding)
 
     ZStack {
       CodeScannerView(
@@ -101,6 +103,7 @@ private func content(
         .padding()
       }
       informativeText(viewState: viewState)
+      NobidQRScannerOverlayView(onBackAction: onBackAction)
     }
     .animation(.easeInOut, value: viewState.showInformativeText)
   }
@@ -149,6 +152,7 @@ private func informativeText(viewState: ScannerState) -> some View {
 
   ContentScreenView {
     content(
+        onBackAction: {},
       viewState: viewState,
       cameraSurfaceSize: .zero,
       onError: {},

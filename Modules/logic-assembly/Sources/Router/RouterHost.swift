@@ -16,10 +16,14 @@
 import Foundation
 @preconcurrency import UIPilot
 import SwiftUI
+import feature_dashboard
 
 private typealias QueueItem = () -> Void
 
 final class RouterHostImpl: RouterHost {
+    func switchToHomeTab() {
+        nobidSwitchToHomeTab()
+    }
 
   private let pilot: UIPilot<AppRoute>
   private let uiConfigLogic: ConfigUiLogic

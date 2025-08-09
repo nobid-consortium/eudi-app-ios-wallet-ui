@@ -311,6 +311,7 @@ private extension TestDeepLinkController {
   static let mockPresentationSession = PresentationSession(
     presentationService: MockPresentationService(flow: .other),
     docIdToPresentInfo: [:],
-    userAuthenticationRequired: false
+    userAuthenticationRequired: false,
+    paymentContext: nil
   )
 }

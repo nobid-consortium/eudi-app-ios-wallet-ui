@@ -68,7 +68,7 @@ struct ConfigLogicImpl: ConfigLogic {
   }
 
   public var appVersion: String {
-    getBundleValue(key: "CFBundleShortVersionString")
+      "\(getBundleValue(key: "CFBundleShortVersionString")) (Build #\(getBundleValue(key: "CFBundleVersion")))"
   }
 
   public var appBuildVariant: AppBuildVariant {

@@ -18,6 +18,8 @@ import logic_ui
 import logic_resources
 import feature_common
 import logic_core
+import SiopOpenID4VP
+
 
 @Copyable
 struct DocumentDetailsViewState: ViewState {

@@ -95,7 +95,8 @@ final class PresentationLoadingViewModel<Router: RouterHost, RequestItem: Sendab
           relyingParty: getRelyingParty(),
           relyingPartyIsTrusted: isRelyingPartyIstrusted()
         ),
-        getRequestItems()
+        getRequestItems(),
+        documentMetadata: nil
       )
     )
   }

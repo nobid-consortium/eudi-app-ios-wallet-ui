@@ -15,6 +15,7 @@
  */
 import Swinject
 import logic_business
+import nobid_core
 
 public final class LogicCoreAssembly: Assembly {
 
@@ -22,7 +23,10 @@ public final class LogicCoreAssembly: Assembly {
 
   public func assemble(container: Container) {
     container.register(WalletKitConfig.self) { r in
-      WalletKitConfigImpl(configLogic: r.force(ConfigLogic.self))
+      WalletKitConfigImpl(
+        configLogic: r.force(ConfigLogic.self),
+        configurationContext: NobidServiceRegistry.shared.configurationContext
+      )
     }
     .inObjectScope(ObjectScope.container)
 
@@ -30,7 +34,10 @@ public final class LogicCoreAssembly: Assembly {
       WalletKitControllerImpl(
         configLogic: r.force(WalletKitConfig.self),
         keyChainController: r.force(KeyChainController.self),
-        sessionCoordinatorHolder: r.force(SessionCoordinatorHolder.self)
+        sessionCoordinatorHolder: r.force(SessionCoordinatorHolder.self),
+        configurationContext: NobidServiceRegistry.shared.configurationContext,
+        signerService: NobidServiceRegistry.shared.signerService,
+        paymentContext: NobidServiceRegistry.shared.paymentContext
       )
     }
     .inObjectScope(ObjectScope.container)

@@ -15,6 +15,7 @@
  */
 import logic_ui
 import logic_business
+import nobid_core
 
 @MainActor
 public final class IssuanceRouter {
@@ -22,20 +23,30 @@ public final class IssuanceRouter {
   public static func resolve(module: FeatureIssuanceRouteModule, host: some RouterHost) -> AnyView {
     switch module {
     case .issuanceAddDocument(config: let config):
-      AddDocumentView(
-        with: .init(
-          router: host,
-          interactor: DIGraph.resolver.force(
-            AddDocumentInteractor.self
-          ),
-          deepLinkController: DIGraph.resolver.force(
-            DeepLinkController.self
-          ),
-          config: config
-        )
-      ).eraseToAnyView()
+        // Handle IPSZ configuration at Router level (only place allowed to access singletons)
+        let configurationContext = NobidServiceRegistry.shared.configurationContext
+        NobidLogger.debug("[IPSZ] IssuanceRouter: Before setting - configContext=\(ObjectIdentifier(configurationContext)); isIPSZIssuerUrl=\(configurationContext.isIPSZIssuerUrl); isIssuanceFlowChooseFromListVariant=\(configurationContext.isIssuanceFlowChooseFromListVariant); isIPSZflow=\(configurationContext.isIPSZflow)")
+        configurationContext.isIssuanceFlowChooseFromListVariant = true
+        NobidLogger.debug("[IPSZ] IssuanceRouter: After setting - configContext=\(ObjectIdentifier(configurationContext)); isIPSZIssuerUrl=\(configurationContext.isIPSZIssuerUrl); isIssuanceFlowChooseFromListVariant=\(configurationContext.isIssuanceFlowChooseFromListVariant); isIPSZflow=\(configurationContext.isIPSZflow)")
+        
+        // Ensure NobidServiceRegistry uses the same configured instance for library compatibility
+        NobidServiceRegistry.shared.register(configurationContext: configurationContext)
+        NobidLogger.debug("[IPSZ] IssuanceRouter: Registered configured context with NobidServiceRegistry")
+        
+        return AddDocumentView(
+            with: .init(
+                router: host,
+                interactor: DIGraph.resolver.force(
+                    AddDocumentInteractor.self
+                ),
+                deepLinkController: DIGraph.resolver.force(
+                    DeepLinkController.self
+                ),
+                config: config
+            )
+        ).eraseToAnyView()
     case .issuanceDocumentDetails(config: let config):
-      DocumentDetailsView(
+      return NobidDocumentDetailsView(
         with: .init(
           router: host,
           interactor: DIGraph.resolver.force(
@@ -46,20 +57,24 @@ public final class IssuanceRouter {
       ).eraseToAnyView()
     case .issuanceSuccess(
       let config,
-      let uiModels
+      let uiModels,
+      let documentMetadata
     ):
-      DocumentIssuanceSuccessView(
+      let paymentStatusService = NobidServiceRegistry.shared.paymentStatusService
+      return DocumentIssuanceSuccessView(
         with: .init(
           router: host,
           config: config,
           deepLinkController: DIGraph.resolver.force(
             DeepLinkController.self
           ),
-          requestItems: uiModels.compactMap { $0 as? ListItemSection<Sendable> }
+          requestItems: uiModels.compactMap { $0 as? ListItemSection<Sendable> },
+          documentMetadata: documentMetadata,
+          paymentStatusService: paymentStatusService
         )
       ).eraseToAnyView()
     case .credentialOfferRequest(let config):
-      DocumentOfferView(
+      return NobidDocumentOfferView(
         with: .init(
           router: host,
           interactor: DIGraph.resolver.force(
@@ -69,7 +84,8 @@ public final class IssuanceRouter {
         )
       ).eraseToAnyView()
     case .issuanceCode(config: let config):
-      OfferCodeView(
+      //OfferCodeView(
+      return NobidOfferCodeView(
         with: .init(
           router: host,
           interactor: DIGraph.resolver.force(

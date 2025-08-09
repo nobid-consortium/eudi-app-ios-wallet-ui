@@ -44,6 +44,12 @@ struct DashboardView<Router: RouterHost>: View {
           case .home:
             viewModel.viewState.homeTab
               .eraseToAnyView()
+          case .nobidPayments:
+              viewModel.viewState.nobidPaymentsTab
+              .eraseToAnyView()
+          case .nobidQrCode:
+              viewModel.viewState.nobidQrCodeTab
+              .eraseToAnyView()
           case .transactions:
             viewModel.viewState.transactionTab
               .eraseToAnyView()
@@ -64,35 +70,58 @@ private func content(
   tabView: @escaping (SelectedTab) -> AnyView,
   selectedTab: Binding<SelectedTab>
 ) -> some View {
-  TabView(selection: selectedTab) {
-
-    tabView(.home)
-    .tabItem {
-      Label(
-        LocalizableStringKey.home.toString,
-        systemImage: "house.fill"
-      )
+    if selectedTab.wrappedValue == .nobidQrCode {
+        tabView(selectedTab.wrappedValue)
     }
-    .tag(SelectedTab.home)
-
-    tabView(.documents)
-    .tabItem {
-      Label(
-        .documents,
-        systemImage: "doc.fill"
-      )
+    else {
+        TabView(selection: selectedTab) {
+            
+            //    tabView(.home)
+            //    .tabItem {
+            //      Label(
+            //        LocalizableStringKey.home.toString,
+            //        systemImage: "house.fill"
+            //      )
+            //    }
+            //    .tag(SelectedTab.home)
+            
+            tabView(.documents)
+                .tabItem {
+                    Label(
+                        "Wallet",//.documents,
+                        systemImage: "creditcard"//"doc.fill"
+                    )
+                }
+                .tag(SelectedTab.documents)
+            
+            tabView(.nobidQrCode)
+                .tabItem {
+                    Label(
+                        "QR Code",
+                        systemImage: "qrcode.viewfinder"
+                    )
+                }
+                .tag(SelectedTab.nobidQrCode)
+            
+            tabView(.nobidPayments)
+                .tabItem {
+                    Label(
+                        "Payments",
+                        systemImage: "arrow.triangle.2.circlepath"
+                    )
+                }
+                .tag(SelectedTab.nobidPayments)
+            
+            //    tabView(.transactions)
+            //      .tabItem {
+            //        Label(
+            //          .transactions,
+            //          systemImage: "arrow.left.arrow.right"
+            //        )
+            //      }
+            //      //.tag(SelectedTab.transactions)
+        }
     }
-    .tag(SelectedTab.documents)
-
-    tabView(.transactions)
-      .tabItem {
-        Label(
-          .transactions,
-          systemImage: "arrow.left.arrow.right"
-        )
-      }
-      //.tag(SelectedTab.transactions)
-  }
 }
 
 #Preview {

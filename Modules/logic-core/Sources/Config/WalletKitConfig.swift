@@ -14,6 +14,7 @@
  * governing permissions and limitations under the Licence.
  */
 import Foundation
+import nobid_core
 import logic_business
 
 struct VciConfig: Sendable {
@@ -21,7 +22,8 @@ struct VciConfig: Sendable {
   public let clientId: String
   public let redirectUri: URL
   public let usePAR: Bool
-  public let useDPoP: Bool
+  public let useDPoP: Bool  // sends headers: "DPoP: ...JWTdata" + "Authorization: DPoP ...JWTdata"
+  public let useAttestationPoP: Bool    // sends headers: "OAuth-Client-Attestation: ...JWTdata" + "OAuth-Client-Attestation-PoP: ...JWTdata"
 }
 
 struct ReaderConfig: Sendable {
@@ -64,9 +66,11 @@ protocol WalletKitConfig: Sendable {
 struct WalletKitConfigImpl: WalletKitConfig {
 
   let configLogic: ConfigLogic
+  let configurationContext: NobidConfigurationContext
 
-  init(configLogic: ConfigLogic) {
+  init(configLogic: ConfigLogic, configurationContext: NobidConfigurationContext) {
     self.configLogic = configLogic
+    self.configurationContext = configurationContext
   }
 
   var userAuthenticationRequired: Bool {
@@ -74,22 +78,29 @@ struct WalletKitConfigImpl: WalletKitConfig {
   }
 
   var vciConfig: VciConfig {
+
+      // <CONFIG>
+      let issuer = configurationContext.issuer
+      let issuerUrl = switch(issuer) {
+          case .nobidIssuerPosteItaliane: "https://nobid-pid-provider.azurewebsites.net/nobid"  // Poste Italiane (pid)
+          case .nobidIssuerIpsz: "https://api.nobid-wallet-it-pid-provider.it"       // IPZS.it (pid)
+          case .nobidIssuerEudi: "https://dev.issuer.eudiw.dev"                       // EUDI
+      }
+
+    let isIPSZIssuerUrl = issuerUrl.contains("nobid-wallet-it-pid-provider.it")
+    configurationContext.isIPSZIssuerUrl = isIPSZIssuerUrl
+    NobidLogger.debug("[IPSZ] WalletKitConfig: issuer=\(issuer); issuerUrl='\(issuerUrl)'; isIPSZIssuerUrl=\(isIPSZIssuerUrl); configService=\(ObjectIdentifier(configurationContext))")
+    NobidLogger.debug("[IPSZ] WalletKitConfig: After setting - configService.isIPSZIssuerUrl=\(configurationContext.isIPSZIssuerUrl); configService.isIssuanceFlowChooseFromListVariant=\(configurationContext.isIssuanceFlowChooseFromListVariant); configService.isIPSZflow=\(configurationContext.isIPSZflow)")
+
     return switch configLogic.appBuildVariant {
-    case .DEMO:
+    case .DEMO, .DEV:
         .init(
-          issuerUrl: "https://issuer.eudiw.dev",
+          issuerUrl: issuerUrl,
           clientId: "wallet-dev",
           redirectUri: URL(string: "eu.europa.ec.euidi://authorization")!,
           usePAR: true,
-          useDPoP: true
-        )
-    case .DEV:
-        .init(
-          issuerUrl: "https://dev.issuer.eudiw.dev",
-          clientId: "wallet-dev",
-          redirectUri: URL(string: "eu.europa.ec.euidi://authorization")!,
-          usePAR: true,
-          useDPoP: true
+          useDPoP: configurationContext.isIPSZflow,    // true ONLY for IPSZ
+          useAttestationPoP: configurationContext.isIPSZflow  // true ONLY for IPSZ
         )
     }
   }

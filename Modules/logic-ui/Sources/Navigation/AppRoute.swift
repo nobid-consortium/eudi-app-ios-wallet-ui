@@ -16,6 +16,7 @@
 import SwiftUI
 import logic_business
 import logic_core
+import nobid_core
 import logic_resources
 
 public enum FeatureStartupRouteModule: AppRouteModule {
@@ -56,7 +57,9 @@ public enum FeatureDashboardRouteModule: AppRouteModule {
   case dashboard
   case signDocument
   case sideMenu
-  case issuanceOption
+  case nobidPaymentTransactionDetail(paymentTransactionId: UUID)
+  case nobidPaymentTransactions(documentId: String)
+  case issuanceOption(config: any UIConfigType)
 
   public var info: (key: String, arguments: [String: String]) {
     return switch self {
@@ -66,14 +69,23 @@ public enum FeatureDashboardRouteModule: AppRouteModule {
       (key: "SignDocument", arguments: [:])
     case .sideMenu:
       (key: "SideMenu", arguments: [:])
+    case .nobidPaymentTransactionDetail:
+      (key: "nobidPaymentTransactionDetail", arguments: [:])
     case .issuanceOption:
       (key: "issuanceOption", arguments: [:])
+    case .nobidPaymentTransactions(documentId: let documentId):
+      (key: "nobidPaymentTransactions", arguments: ["documentId": documentId])
     }
   }
 }
 
 public indirect enum FeaturePresentationRouteModule: AppRouteModule {
-
+    case nobidDocumentPicker(
+        presentationCoordinator: RemoteSessionCoordinator,
+        originator: AppRoute,
+        documents: [String: String]
+    )
+    
   case presentationLoader(
     relyingParty: String,
     relyingPartyisTrusted: Bool,
@@ -87,11 +99,14 @@ public indirect enum FeaturePresentationRouteModule: AppRouteModule {
   )
   case presentationSuccess(
     config: any UIConfigType,
-    [any Routable]
+    [any Routable],
+    documentMetadata: NobidDocumentMetadata?
   )
 
   public var info: (key: String, arguments: [String: String]) {
     return switch self {
+    case .nobidDocumentPicker(_, let originator, _):
+      (key: "documentPicker", arguments: ["originator": originator.info.key])
     case .presentationLoader(let relyingParty, _, _, let originator, let items):
       (
         key: "PresentationLoader",
@@ -103,7 +118,7 @@ public indirect enum FeaturePresentationRouteModule: AppRouteModule {
       )
     case .presentationRequest(_, let originator):
       (key: "PresentationRequest", arguments: ["originator": originator.info.key])
-    case .presentationSuccess(let config, _):
+    case .presentationSuccess(let config, _, _):
       (key: "PresentationSuccess", arguments: ["config": config.log])
     }
   }
@@ -156,7 +171,7 @@ public enum FeatureIssuanceRouteModule: AppRouteModule {
 
   case issuanceAddDocument(config: any UIConfigType)
   case issuanceDocumentDetails(config: any UIConfigType)
-  case issuanceSuccess(config: any UIConfigType, requestItems: [any Routable])
+  case issuanceSuccess(config: any UIConfigType, requestItems: [any Routable], documentMetadata: NobidDocumentMetadata?)
   case credentialOfferRequest(config: any UIConfigType)
   case issuanceCode(config: any UIConfigType)
 
@@ -166,7 +181,7 @@ public enum FeatureIssuanceRouteModule: AppRouteModule {
       (key: "IssuanceAddDocument", arguments: ["config": config.log])
     case .issuanceDocumentDetails(let config):
       (key: "IssuanceDocumentDetails", arguments: ["config": config.log])
-    case .issuanceSuccess(let config, _):
+    case .issuanceSuccess(let config, _, _):
       (key: "IssuanceSuccess", arguments: ["config": config.log])
     case .issuanceCode(let config):
       (key: "IssuanceCode", arguments: ["config": config.log])

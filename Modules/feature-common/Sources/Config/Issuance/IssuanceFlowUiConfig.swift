@@ -19,9 +19,10 @@ import logic_ui
 public struct IssuanceFlowUiConfig: UIConfigType, Equatable {
 
   public let flow: Flow
+  public let isChooseFromListVariant: Bool  // Added to pass IPSZ configuration properly
 
   public var log: String {
-    return "flow: \(flow.rawValue)"
+    return "flow: \(flow.rawValue), isChooseFromListVariant: \(isChooseFromListVariant)"
   }
 
   public var isNoDocumentFlow: Bool {
@@ -32,8 +33,9 @@ public struct IssuanceFlowUiConfig: UIConfigType, Equatable {
     self.flow == .extraDocument
   }
 
-  public init(flow: Flow) {
+  public init(flow: Flow, isChooseFromListVariant: Bool = false) {
     self.flow = flow
+    self.isChooseFromListVariant = isChooseFromListVariant
   }
 }
 

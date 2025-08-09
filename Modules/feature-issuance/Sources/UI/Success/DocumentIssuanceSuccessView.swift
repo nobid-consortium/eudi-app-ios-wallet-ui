@@ -30,6 +30,6 @@ struct DocumentIssuanceSuccessView<Router: RouterHost, RequestItem: Sendable>: V
   }
 
   var body: some View {
-    DocumentSuccessView(with: viewModel)
+      NobidIssuanceDocumentSuccessView(with: viewModel)
   }
 }

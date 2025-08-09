@@ -15,6 +15,7 @@
  */
 import Foundation
 import Combine
+import nobid_core
 import logic_resources
 import logic_business
 import UIKit
@@ -75,6 +76,7 @@ final class RemoteSessionCoordinatorImpl: RemoteSessionCoordinator {
 
   public func requestReceived() async throws -> PresentationRequest {
     guard session.disclosedDocuments.isEmpty == false else {
+        NobidLogger.error("Failed to Find known documents to send")
       throw session.uiError ?? .init(description: "Failed to Find known documents to send")
     }
     return createRequest()

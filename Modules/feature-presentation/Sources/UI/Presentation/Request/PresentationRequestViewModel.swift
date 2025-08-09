@@ -24,23 +24,35 @@ final class PresentationRequestViewModel<Router: RouterHost>: BaseRequestViewMod
   init(
     router: Router,
     interactor: PresentationInteractor,
-    originator: AppRoute
+    originator: AppRoute,
+    paymentContext: NobidPaymentContext
   ) {
     self.interactor = interactor
-    super.init(router: router, originator: originator)
+    super.init(
+      router: router, 
+      originator: originator,
+      paymentContext: paymentContext
+    )
   }
 
   override func doWork() async {
     self.onStartLoading()
 
-    let result = await Task.detached { () -> Result<OnlineAuthenticationRequestSuccessModel, Error> in
-      return await self.interactor.onDeviceEngagement()
-    }.value
+    NobidLogger.debug("[payment][transaction_data] doWork(): BEFORE: isPaymentFlow=\(self.paymentContext?.isPaymentFlow); transactionData.count=\(String(describing: self.paymentContext?.transactionData?.count))")
+    // Process request synchronously to ensure transaction data is set before UI renders
+    let result = await self.interactor.onDeviceEngagement()
+    NobidLogger.debug("[payment][transaction_data] doWork(): AFTER: isPaymentFlow=\(self.paymentContext?.isPaymentFlow); transactionData.count=\(String(describing: self.paymentContext?.transactionData?.count))")
 
     switch result {
     case .success(let authenticationRequest):
+      // Use the injected payment context instead of creating a temporary one
+      // Ensure transactionData is set on the real payment context
+      //paymentContext.transactionData = self.transactionData
+      
       self.onReceivedItems(
-        with: authenticationRequest.requestDataCells,
+        with: self.itemsWithTransactionData(
+          items: authenticationRequest.requestDataCells
+        ),
         title: .requestDataTitle(
           [authenticationRequest.relyingParty]
         ),
@@ -74,9 +86,8 @@ final class PresentationRequestViewModel<Router: RouterHost>: BaseRequestViewMod
 
       let items = self.viewState.items
 
-      let result = await Task.detached { () -> Result<RequestItemConvertible, Error> in
-        return await self.interactor.onResponsePrepare(requestItems: items)
-      }.value
+      // Process response synchronously for consistency
+      let result = await self.interactor.onResponsePrepare(requestItems: items)
 
       switch result {
       case .success:

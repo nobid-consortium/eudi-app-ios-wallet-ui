@@ -63,7 +63,7 @@ public protocol DocumentTabInteractor: Sendable {
 
 final class DocumentTabInteractorImpl: DocumentTabInteractor {
 
-  private let walletKitController: WalletKitController
+    public let walletKitController: WalletKitController
   private let filterValidator: FilterValidator
 
   @MainActor

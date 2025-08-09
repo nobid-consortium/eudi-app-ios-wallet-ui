@@ -16,6 +16,9 @@
 @_exported import logic_ui
 @_exported import logic_resources
 @_exported import logic_business
+import nobid_core
+import SiopOpenID4VP
+import Combine
 
 @Copyable
 public struct DocumentSuccessState<T: Sendable>: ViewState {
@@ -29,13 +32,28 @@ public struct DocumentSuccessState<T: Sendable>: ViewState {
 open class DocumentSuccessViewModel<Router: RouterHost, RequestItem: Sendable>: ViewModel<Router, DocumentSuccessState<RequestItem>> {
 
   private let deepLinkController: DeepLinkController
+  public let paymentContext: NobidPaymentContext
+  public let paymentStatusService: PaymentStatusService
+  
+  // Payment status tracking
+  @Published public var paymentStatus: NobidPaymentStatus = .pending
+  @Published public var isFetchingFinished = false
 
+  public var documentMetadata: NobidDocumentMetadata?
+    
   public init(
     router: Router,
     config: any UIConfigType,
     deepLinkController: DeepLinkController,
-    requestItems: [any Routable]
+    requestItems: [any Routable],
+    documentMetadata: NobidDocumentMetadata?,
+    paymentContext: NobidPaymentContext,
+    paymentStatusService: PaymentStatusService
   ) {
+      self.documentMetadata = documentMetadata
+      self.paymentContext = paymentContext
+      self.paymentStatusService = paymentStatusService
+      NobidLogger.debug("[paymentStatus] DocumentSuccessViewModel: isPaymentFlow=\(paymentContext.isPaymentFlow); paymentTransaction=\(paymentContext.paymentTransaction ?? "NIL")")
 
     guard let config = config as? DocumentSuccessUIConfig else {
       fatalError("BaseSuccessViewModel:: Invalid configuraton")
@@ -57,20 +75,60 @@ open class DocumentSuccessViewModel<Router: RouterHost, RequestItem: Sendable>: 
           name: .custom(config.relyingParty ?? "")
         ),
         items: requestItems.removeTrailingContent(),
-        navigationTitle: config.relyingPartyIsTrusted
-        ? .documentAdded
-        : .dataShared,
+        // <NOBID> need to remove system navigation bar; Mainly needed for "You've just added" screen but hopefully it will not matter for others
+        navigationTitle: .custom(""),
+//        navigationTitle: config.relyingPartyIsTrusted
+//        ? .documentAdded
+//        : .dataShared,
         isLoading: false
       )
     )
   }
 
-  open func doWork() async {}
+  open func doWork() async {
+      await fetchPaymentStatusTask()
+  }
+
+  public func fetchPaymentStatusTask() async {
+    NobidLogger.debug("[paymentStatus] fetchPaymentStatusTask START: paymentContext=\(paymentContext)")
+    NobidLogger.debug("[paymentStatus] fetchPaymentStatusTask START: paymentContext.paymentTransaction=\(paymentContext.paymentTransaction)")
+    for _ in 0...10 {
+      paymentStatus = await fetchStatus()
+      if paymentStatus != .pending {
+        return
+      }
+      try? await Task.sleep(nanoseconds: 3_000_000_000)
+    }
+    isFetchingFinished = true
+  }
+  
+  private func fetchStatus() async -> NobidPaymentStatus {
+    guard
+      var transaction = paymentContext.paymentTransaction as? NobidPaymentTransaction
+    else {
+      NobidLogger.error("[paymentStatus] fetchStatus FAILED because paymentContext.paymentTransaction is NIL")
+      return .pending
+    }
+    guard
+      let url = transaction.statusUpdateUrl
+    else {
+      NobidLogger.error("[paymentStatus] fetchStatus FAILED because transaction.statusUpdateUrl is NIL")
+      return .pending
+    }
+    NobidLogger.debug("[paymentStatus] fetchStatus ENTER: url=\(url)")
+    let paymentStatus = await paymentStatusService.retrieveStatus(url: url)
+    NobidLogger.debug("[paymentStatus] fetchStatus received status=\(paymentStatus)")
+    transaction.status = NobidPaymentStatus(status: paymentStatus)
+    NobidLogger.debug("[paymentStatus] fetchStatus new status=\(transaction.status)")
+    NobidPaymentTransactionsManager.shared.updateStatus(id: transaction.id, status: transaction.status)
+    return transaction.status
+  }
 
   open func onDone() {
     switch viewState.config.successNavigation {
     case .pop(let screen, let inclusive):
       router.popTo(with: screen, inclusive: inclusive)
+        router.switchToHomeTab()
     case .deepLink(let url, let popToScreen):
       deepLinkController.cacheDeepLinkURL(url: url)
       router.popTo(with: popToScreen)

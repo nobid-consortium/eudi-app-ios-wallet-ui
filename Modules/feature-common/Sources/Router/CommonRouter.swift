@@ -22,7 +22,8 @@ public final class CommonRouter {
   public static func resolve(module: FeatureCommonRouteModule, host: some RouterHost) -> AnyView {
     return switch module {
     case .quickPin(let config):
-      QuickPinView(
+      //QuickPinView(
+      NobidQuickPinView(
         with: .init(
           router: host,
           interactor: DIGraph.resolver.force(
@@ -42,7 +43,7 @@ public final class CommonRouter {
         )
       ).eraseToAnyView()
     case .biometry(config: let config):
-      BiometryView(
+      NobidBiometryView(//BiometryView(
         with: .init(
           router: host,
           interactor: DIGraph.resolver.force(

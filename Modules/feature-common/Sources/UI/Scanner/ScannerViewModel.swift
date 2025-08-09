@@ -16,6 +16,7 @@
 import logic_ui
 import logic_core
 import logic_resources
+import nobid_core
 import logic_business
 
 @Copyable
@@ -43,17 +44,20 @@ private extension ScannerState {
 
 final class ScannerViewModel<Router: RouterHost>: ViewModel<Router, ScannerState> {
 
-  private let interactor: ScannerInteractor
+  internal let interactor: ScannerInteractor
+  private let paymentContext: NobidPaymentContext?
 
   init(
     config: any UIConfigType,
     router: Router,
-    interactor: ScannerInteractor
+    interactor: ScannerInteractor,
+    paymentContext: NobidPaymentContext? = nil
   ) {
     guard let config = config as? ScannerUiConfig else {
       fatalError("ScannerViewModel:: Invalid configuraton")
     }
     self.interactor = interactor
+    self.paymentContext = paymentContext
     super.init(
       router: router,
       initialState: .init(
@@ -68,27 +72,32 @@ final class ScannerViewModel<Router: RouterHost>: ViewModel<Router, ScannerState
   }
 
   func onResult(scanResult: String) {
+    NobidLogger.taskSucceed("SCANNED QRcode=\(scanResult);")
     guard viewState.allowScanning else { return }
     setState { $0.copy(allowScanning: false) }
     Task {
 
-      let isValid = await Task.detached { () -> Bool in
-        return await self.interactor.validateForm(
-          form: .init(
-            inputs: [
-              [
-                Rule.ValidateUrl(
-                  errorMessage: "",
-                  shouldValidateHost: false,
-                  shouldValidatePath: false
-                )
-              ]: scanResult
-            ]
-          )
-        ).isValid
-      }.value
+//      let isValid = await Task.detached { () -> Bool in
+//        return await self.interactor.validateForm(
+//          form: .init(
+//            inputs: [
+//              [
+//                Rule.ValidateUrl(
+//                  errorMessage: "",
+//                  shouldValidateHost: false,
+//                  shouldValidatePath: false
+//                )
+//              ]: scanResult
+//            ]
+//          )
+//        ).isValid
+//      }.value
 
+      // <NOBID><C> some qrCodes are valid even if they are invalid, e.g. bankomat payments
+      let isValid = true
+            
       if isValid {
+          NobidLogger.debug("scanned valid QRcode=\(scanResult);")
         await self.onScanResultValidated(scanResult: scanResult)
       } else {
 
@@ -118,15 +127,86 @@ final class ScannerViewModel<Router: RouterHost>: ViewModel<Router, ScannerState
 
   private func onScanResultValidated(scanResult: String) async {
     switch viewState.config.flow {
+//    case .presentation:
+//      router.push(
+//        with: .featurePresentationModule(
+//          .presentationRequest(
+//            presentationCoordinator: await interactor.startCrossDevicePresentation(scanResult: scanResult),
+//            originator: .featureDashboardModule(.dashboard)
+//          )
+//        )
+//      )
+
     case .presentation:
-      router.push(
-        with: .featurePresentationModule(
-          .presentationRequest(
+        paymentContext?.resetVPresentationState()
+        var shouldShowDocumentPicker = false
+        let documents = self.msctDocuments
+        if NobidUtilities.isMsctQrCode(string: scanResult) {
+            if documents.count > 1 {
+                // <C> skipping the document picker for now because it is not yet implemented with proper UI look
+                //shouldShowDocumentPicker = true
+                //NobidLogger.debug("[payment-MSCT] will show document picker: QR code is MSCT AND docCount=\(documents.count)")
+                shouldShowDocumentPicker = false
+                paymentContext?.selectedMsctDocId = documents.first?.key
+                NobidLogger.debug("[payment-MSCT] will NOT show document picker even for multiple MSCT documents: UI look is NOT ready yet! docCount=\(documents.count); selectedMsctDocId=\(paymentContext?.selectedMsctDocId ?? "NIL")")
+            }
+            else if documents.count == 1 {
+                paymentContext?.selectedMsctDocId = documents.first?.key
+                NobidLogger.debug("[payment-MSCT] will NOT show document picker: QR code is MSCT BUT docCount=\(documents.count); selectedMsctDocId=\(paymentContext?.selectedMsctDocId ?? "NIL")")
+            }
+            else {
+                NobidLogger.debug("[payment-MSCT] will NOT show document picker: QR code is MSCT BUT no documents are available; docCount=\(documents.count)")
+            }
+        }
+        else {
+            NobidLogger.debug("[payment-MSCT] will NOT show document picker: QR code is NOT MSCT: qrCode=\(scanResult)")
+        }
+        
+        let documentPicker:FeaturePresentationRouteModule = .nobidDocumentPicker(
+            presentationCoordinator: await interactor.startCrossDevicePresentation(scanResult: scanResult),
+            originator: .featureDashboardModule(.dashboard),
+            documents: documents
+        )
+
+        let presentationRequest:FeaturePresentationRouteModule = .presentationRequest(
             presentationCoordinator: await interactor.startCrossDevicePresentation(scanResult: scanResult),
             originator: .featureDashboardModule(.dashboard)
-          )
         )
-      )
+
+          router.push(
+            with: .featurePresentationModule(
+                shouldShowDocumentPicker ? documentPicker : presentationRequest
+            )
+          )
+
+//        router.push(
+//            with: .featurePresentationModule(
+//                .documentPicker(
+//                    presentationCoordinator: await interactor.startCrossDevicePresentation(scanResult: scanResult),
+//                    originator: .featureDashboardModule(.dashboard),
+//                    documents: documents
+//                )
+//            )
+//        )
+
+// <FREDIEE>
+//        let documentPicker:FeaturePresentationRouteModule = .documentPicker(
+//            presentationCoordinator: await interactor.startCrossDevicePresentation(scanResult: scanResult),
+//            originator: .featureDashboardModule(.dashboard)
+//        )
+//        
+//        let presentationRequest:FeaturePresentationRouteModule = .presentationRequest(
+//            presentationCoordinator: await interactor.startCrossDevicePresentation(scanResult: scanResult),
+//            originator: .featureDashboardModule(.dashboard)
+//        )
+//        
+//        let shouldDisplayDocumentPicker = true
+//        
+//      router.push(
+//        with: .featurePresentationModule(
+//            shouldDisplayDocumentPicker ? documentPicker : presentationRequest
+//        )
+//      )
     case .issuing(let successNav, let cancelNav):
       router.push(
         with: .featureIssuanceModule(

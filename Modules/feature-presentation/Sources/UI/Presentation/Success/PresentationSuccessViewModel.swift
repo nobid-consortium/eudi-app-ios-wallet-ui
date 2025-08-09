@@ -16,6 +16,7 @@
 import logic_ui
 import logic_resources
 import feature_common
+import nobid_core
 
 class PresentationSuccessViewModel<Router: RouterHost, RequestItem: Sendable>: DocumentSuccessViewModel<Router, RequestItem> {
 
@@ -23,14 +24,20 @@ class PresentationSuccessViewModel<Router: RouterHost, RequestItem: Sendable>: D
     router: Router,
     config: any UIConfigType,
     deepLinkController: DeepLinkController,
-    requestItems: [ListItemSection<RequestItem>]
+    requestItems: [ListItemSection<RequestItem>],
+    documentMetadata: NobidDocumentMetadata?,
+    paymentContext: NobidPaymentContext,
+    paymentStatusService: PaymentStatusService
   ) {
 
     super.init(
       router: router,
       config: config,
       deepLinkController: deepLinkController,
-      requestItems: requestItems
+      requestItems: requestItems,
+      documentMetadata: documentMetadata,
+      paymentContext: paymentContext,
+      paymentStatusService: paymentStatusService
     )
   }
 }

@@ -22,7 +22,9 @@ import feature_common
 @Copyable
 struct DashboardState<Router: RouterHost>: ViewState {
   let homeTab: HomeTabView<Router>?
-  let documentTab: DocumentTabView<Router>?
+  let documentTab: NobidDocumentTabView<Router>?
+  let nobidQrCodeTab: NobidQrCodeTabView<Router>?
+  let nobidPaymentsTab: NobidPaymentsTabView<Router>?
   let transactionTab: TransactionTabView<Router>?
   let toolBarContent: ToolBarContent
   let navigationTitle: LocalizableStringKey
@@ -31,8 +33,15 @@ struct DashboardState<Router: RouterHost>: ViewState {
 enum SelectedTab {
   case home
   case documents
+  case nobidPayments
+  case nobidQrCode
   case transactions
 }
+
+public func nobidSwitchToHomeTab() {
+    nobidSwitchToHomeTabAction()
+}
+nonisolated(unsafe) var nobidSwitchToHomeTabAction: (() -> Void) = { }
 
 final class DashboardViewModel<Router: RouterHost>: ViewModel<Router, DashboardState<Router>> {
 
@@ -48,7 +57,8 @@ final class DashboardViewModel<Router: RouterHost>: ViewModel<Router, DashboardS
     homeTabInteractor: HomeTabInteractor,
     documentTabInteractor: DocumentTabInteractor,
     transactionTabInteractor: TransactionTabInteractor,
-    deepLinkController: DeepLinkController
+    deepLinkController: DeepLinkController,
+    paymentContext: NobidPaymentContext
   ) {
     self.interactor = dashboardInteractor
     self.deepLinkController = deepLinkController
@@ -58,6 +68,8 @@ final class DashboardViewModel<Router: RouterHost>: ViewModel<Router, DashboardS
       initialState: .init(
         homeTab: nil,
         documentTab: nil,
+        nobidQrCodeTab: nil,
+        nobidPaymentsTab: nil,
         transactionTab: nil,
         toolBarContent: .init(
           trailingActions: nil,
@@ -70,14 +82,20 @@ final class DashboardViewModel<Router: RouterHost>: ViewModel<Router, DashboardS
     createTabs(
       homeTabInteractor: homeTabInteractor,
       documentTabInteractor: documentTabInteractor,
-      transactionTabInteractor: transactionTabInteractor
+      transactionTabInteractor: transactionTabInteractor,
+      paymentContext: paymentContext
     )
+      
+    nobidSwitchToHomeTabAction = {
+        self.selectedTab = .home
+    }
   }
 
   private func createTabs(
     homeTabInteractor: HomeTabInteractor,
     documentTabInteractor: DocumentTabInteractor,
-    transactionTabInteractor: TransactionTabInteractor
+    transactionTabInteractor: TransactionTabInteractor,
+    paymentContext: NobidPaymentContext
   ) {
 
     func updateState(toolbar: ToolBarContent, title: LocalizableStringKey) {
@@ -100,14 +118,27 @@ final class DashboardViewModel<Router: RouterHost>: ViewModel<Router, DashboardS
             }
           )
         ),
-        documentTab: DocumentTabView(
+        documentTab: NobidDocumentTabView(
           with: .init(
             router: router,
-            interactor: documentTabInteractor,
-            onUpdateToolbar: { toolbar, title in
-              updateState(toolbar: toolbar, title: title)
-            }
+            interactor: documentTabInteractor
           )
+        ),
+        nobidQrCodeTab: NobidQrCodeTabView(
+          with: .init(
+            router: router,
+            interactor: DIGraph.resolver.force(
+                ScannerInteractor.self
+              ),
+            dashboardViewModel: self,
+            paymentContext: paymentContext
+          )
+        ),
+        nobidPaymentsTab: NobidPaymentsTabView(
+          with: .init(
+            router: router
+          ),
+          onBackAction: nil
         ),
         transactionTab: TransactionTabView(
           with: .init(

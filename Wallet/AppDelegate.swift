@@ -16,6 +16,7 @@
 import Foundation
 import UIKit
 import logic_assembly
+import nobid_core
 
 class AppDelegate: UIResponder, UIApplicationDelegate {
 

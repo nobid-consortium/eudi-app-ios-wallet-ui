@@ -28,9 +28,13 @@ public protocol RouterHost {
   @MainActor func userIsLoggedInWithNoDocuments() -> Bool
   @MainActor func isScreenForeground(with route: AppRoute) -> Bool
   @MainActor func isScreenOnBackStack(with route: AppRoute) -> Bool
+  @MainActor func switchToHomeTab()
 }
 
 public final class PreviewRouter: RouterHost {
+    public func switchToHomeTab() {
+    }
+    
 
   public init() {}
 

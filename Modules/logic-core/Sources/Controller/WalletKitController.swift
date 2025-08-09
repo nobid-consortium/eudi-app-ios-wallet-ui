@@ -17,6 +17,7 @@
 import Foundation
 import Combine
 import logic_resources
+import nobid_core
 import logic_business
 import SwiftUI
 
@@ -73,6 +74,19 @@ public protocol WalletKitController: Sendable {
   func getDocumentCategories() -> DocumentCategories
 }
 
+public func createWalletKitController(storage: StorageManager?) -> WalletKitController {
+    let retVal = WalletKitControllerImpl(
+      configLogic: DIGraph.resolver.force(WalletKitConfig.self),
+      keyChainController: DIGraph.resolver.force(KeyChainController.self),
+      sessionCoordinatorHolder: DIGraph.resolver.force(SessionCoordinatorHolder.self),
+      configurationContext: NobidServiceRegistry.shared.configurationContext,
+      signerService: NobidServiceRegistry.shared.signerService,
+      paymentContext: NobidServiceRegistry.shared.paymentContext
+    )
+    retVal.wallet.storage = storage
+    return retVal
+}
+
 final class WalletKitControllerImpl: WalletKitController {
 
   let wallet: EudiWallet
@@ -80,17 +94,26 @@ final class WalletKitControllerImpl: WalletKitController {
 
   private let configLogic: WalletKitConfig
   private let keyChainController: KeyChainController
+  let signerService: NobidSignerService
+  let paymentContext: NobidPaymentContext?
+  let configurationContext: NobidConfigurationContext
 
   init(
     configLogic: WalletKitConfig,
     keyChainController: KeyChainController,
-    sessionCoordinatorHolder: SessionCoordinatorHolder
+    sessionCoordinatorHolder: SessionCoordinatorHolder,
+    configurationContext: NobidConfigurationContext,
+    signerService: NobidSignerService,
+    paymentContext: NobidPaymentContext
   ) {
     self.configLogic = configLogic
     self.keyChainController = keyChainController
     self.sessionCoordinatorHolder = sessionCoordinatorHolder
+    self.signerService = signerService
+    self.paymentContext = paymentContext
+    self.configurationContext = configurationContext
 
-    guard let walletKit = try? EudiWallet(serviceName: configLogic.documentStorageServiceName) else {
+      guard let walletKit = try? EudiWallet(serviceName: configLogic.documentStorageServiceName, configurationContext: configurationContext, signerService:signerService, paymentContext: paymentContext) else {
       fatalError("Unable to Initialize WalletKit")
     }
 
@@ -98,14 +121,18 @@ final class WalletKitControllerImpl: WalletKitController {
     wallet.uiCulture = Locale.current.systemLanguageCode
     wallet.userAuthenticationRequired = configLogic.userAuthenticationRequired
     wallet.openID4VciIssuerUrl = configLogic.vciConfig.issuerUrl
+    NobidLogger.debug("[IPSZ][Attestation] WalletKitControllerImpl.init: configLogic.vciConfig.useAttestationPoP=\(configLogic.vciConfig.useAttestationPoP)")
     wallet.openID4VciConfig = .init(
-      client: .public(id: configLogic.vciConfig.clientId),
+        client: configLogic.vciConfig.useAttestationPoP ? attestationClient : .public(id: configLogic.vciConfig.clientId),
       authFlowRedirectionURI: configLogic.vciConfig.redirectUri,
       usePAR: configLogic.vciConfig.usePAR,
-      useDPoP: configLogic.vciConfig.useDPoP
+      useDPoP: configLogic.vciConfig.useDPoP,
+      useAttestationPoP: configLogic.vciConfig.useAttestationPoP
     )
     wallet.trustedReaderCertificates = configLogic.readerConfig.trustedCerts
     wallet.logFileName = configLogic.logFileName
+    NobidLogger.taskSucceed("WalletKitControllerImpl.init: CONFIGURED; wallet instace CREATED;")
+    //NobidCustomizations.shared.walletController = self
   }
 
   func resolveOfferUrlDocTypes(uriOffer: String) async throws -> OfferedIssuanceModel {
@@ -259,9 +286,12 @@ final class WalletKitControllerImpl: WalletKitController {
 
   func getScopedDocuments() async throws -> [ScopedDocument] {
     let metadata = try await wallet.getIssuerMetadata()
-    return metadata.credentialsSupported.compactMap { credential in
+    let retVal = metadata.credentialsSupported.compactMap { credential in
       switch credential.value {
       case .msoMdoc(let config):
+          let isPid = DocumentTypeIdentifier(rawValue: config.docType) == .mDocPid
+          let name = config.display.getName(fallback: credential.key.value)
+          NobidLogger.debug("WalletKitControllerImpl.getScopedDocuments: name=\(name); format=msoMdoc; docType=\(config.docType); docType should be=eu.europa.ec.eudi.pid.1; isPid=\(isPid)")
         return ScopedDocument(
           name: config.display.getName(fallback: credential.key.value),
           issuer: metadata.display.getName(fallback: ""),
@@ -273,16 +303,20 @@ final class WalletKitControllerImpl: WalletKitController {
         //        guard let vct = config.vct else {
         //          return nil
         //        }
+          let isPid = DocumentTypeIdentifier(rawValue: config.vct ?? "") == .sdJwtPid
+          let name = config.display.getName(fallback: credential.key.value)
+          NobidLogger.debug("WalletKitControllerImpl.getScopedDocuments: name=\(name); format=sdJwtVc; vct=\(config.vct ?? "nil"); vct should be=urn:eu.europa.ec.eudi:pid:1; isPid=\(isPid)")
         return ScopedDocument(
           name: config.display.getName(fallback: credential.key.value),
           issuer: metadata.display.getName(fallback: ""),
           configId: credential.key.value,
-          //isPid: DocumentTypeIdentifier(rawValue: vct) == .sdJwtPid
-          isPid: false
+//          isPid: DocumentTypeIdentifier(rawValue: vct) == .sdJwtPid
+          isPid: DocumentTypeIdentifier(rawValue: config.vct ?? "") == .sdJwtPid
         )
       default: return nil
       }
     }
+      return retVal
   }
 
   func getDocumentCategories() -> DocumentCategories {

@@ -14,6 +14,7 @@
  * governing permissions and limitations under the Licence.
  */
 import Foundation
+import nobid_core
 import logic_ui
 import logic_resources
 import feature_common
@@ -56,6 +57,10 @@ final class DocumentOfferInteractorImpl: DocumentOfferInteractor {
       let codeMaxLength = 6
 
       let offer = try await walletController.resolveOfferUrlDocTypes(uriOffer: uri)
+      if offer.docModels.isEmpty {
+          NobidLogger.error("processOfferRequest: No document models found for offer: url=\(uri)")
+      }
+
       let hasPidStored = !walletController.fetchIssuedDocuments(with: [.mDocPid, .sdJwtPid]).isEmpty
 
       if let spec = offer.txCodeSpec,
@@ -321,7 +326,9 @@ final class DocumentOfferInteractorImpl: DocumentOfferInteractor {
             title: item.documentName,
             listItems: item.documentFields
           )
-        }
+        },
+        documentMetadata: documents.first?.nobidMetadata
+          
       )
     )
   }

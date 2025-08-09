@@ -62,6 +62,10 @@ public struct ContentScreenView<Content: View>: View {
       } else {
         VStack(spacing: spacing) {
           content
+//          Text("navigationTitle=\(navigationTitle)")
+//          Text("navigationTitleIsEmpty=\((navigationTitle == nil || (navigationTitle?.toString) == ""))")
+//          Text("toolbarContent=\(toolbarContent)")
+//          Text("toolbarContentIsEmpty=\(toolbarContent == nil || toolbarContent?.trailingActions?.isEmpty == true)")
         }
         .padding(canScroll ? [.horizontal, .top] : [.all], padding)
         .if(canScroll == true) {
@@ -69,7 +73,13 @@ public struct ContentScreenView<Content: View>: View {
         }
       }
     }
-    .navigationBarHidden(errorConfig == nil ? false : true)
+    // <NOBID> we always show custom navBar
+    //.navigationBarHidden(errorConfig == nil ? false : true)
+    .navigationBarHidden(
+      (navigationTitle == nil || (navigationTitle?.toString) == "") && (
+        toolbarContent == nil || toolbarContent?.trailingActions == nil || toolbarContent?.trailingActions?.isEmpty == true
+      )
+    )
     .if(navigationTitle != nil) {
       $0.navigationTitle(navigationTitle!)
     }

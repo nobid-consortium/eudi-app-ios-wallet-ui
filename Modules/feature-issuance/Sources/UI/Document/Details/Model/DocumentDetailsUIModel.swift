@@ -17,6 +17,7 @@ import SwiftUI
 import logic_resources
 import logic_business
 import logic_core
+import nobid_core
 import logic_ui
 import Copyable
 
@@ -26,6 +27,10 @@ public struct DocumentDetailsUIModel: Equatable, Identifiable, Routable {
   public let id: String
   public let type: DocumentTypeIdentifier
   public let documentName: String
+  public let documentLogoUrl: URL?
+  public let backgroundImageUrl: URL?
+  public let backgroundColor: Color?
+  public let textColor: Color?
   public let issuer: IssuerField?
   public let createdAt: Date
   public let hasExpired: Bool
@@ -62,6 +67,10 @@ public extension DocumentDetailsUIModel {
       id: UUID().uuidString,
       type: DocumentTypeIdentifier.mDocPid,
       documentName: "Digital ID",
+      documentLogoUrl: nil,
+        backgroundImageUrl: nil,
+        backgroundColor: nil,
+        textColor: nil,
       issuer: .init(
         id: UUID().uuidString,
         issuersName: "Digital Credential Service",
@@ -152,6 +161,39 @@ extension DocClaimsDecodable {
     isSensitive: Bool = true
   ) -> DocumentDetailsUIModel {
 
+      var backgroundImageUrl: URL? = display?.first { $0.backgroundImageUrl != nil }?.backgroundImageUrl
+      if backgroundImageUrl == nil {
+          backgroundImageUrl = issuerDisplay?.first { $0.backgroundImageUrl != nil }?.backgroundImageUrl
+      }
+
+      var documentLogoUrl: URL? = display?.first { $0.logo?.uri != nil }?.logo?.uri
+      if documentLogoUrl == nil {
+          documentLogoUrl = issuerDisplay?.first { $0.logo?.uri != nil }?.logo?.uri
+      }
+      
+      var textColorString: String? = display?.first { $0.textColor != nil }?.textColor
+      if textColorString == nil {
+          textColorString = issuerDisplay?.first { $0.textColor != nil }?.textColor
+      }
+      var textColor: Color? = nil
+      if let textColorString, textColorString.isEmpty == false {
+          textColor = Color(hexString: textColorString)
+      }
+
+      var backgroundColorString: String? = display?.first { $0.backgroundColor != nil }?.backgroundColor
+      if backgroundColorString == nil {
+          backgroundColorString = issuerDisplay?.first { $0.backgroundColor != nil }?.backgroundColor
+      }
+      var backgroundColor: Color? = nil
+      if let backgroundColorString, backgroundColorString.isEmpty == false {
+          backgroundColor = Color(hexString: backgroundColorString)
+      }
+      
+      NobidLogger.debug("[meta] transformToDocumentDetailsUi: backgroundImageUrl=\(backgroundImageUrl?.absoluteString ?? "nil")")
+      NobidLogger.debug("[meta] transformToDocumentDetailsUi: documentLogoUrl=\(documentLogoUrl?.absoluteString ?? "nil")")
+      NobidLogger.debug("[meta] transformToDocumentDetailsUi: backgroundColor=\(backgroundColorString ?? "nil")")
+      NobidLogger.debug("[meta] transformToDocumentDetailsUi: textColor=\(textColorString ?? "nil")")
+      
     var issuer: DocumentDetailsUIModel.IssuerField? {
       guard !self.issuerName.isEmpty else {
         return nil
@@ -181,6 +223,10 @@ extension DocClaimsDecodable {
       id: id,
       type: documentTypeIdentifier,
       documentName: displayName.orEmpty,
+      documentLogoUrl: documentLogoUrl,
+      backgroundImageUrl: backgroundImageUrl,
+      backgroundColor: backgroundColor,
+      textColor: textColor,
       issuer: issuer,
       createdAt: createdAt,
       hasExpired: hasExpired,
